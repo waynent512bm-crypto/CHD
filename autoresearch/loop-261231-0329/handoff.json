@@ -1,0 +1,18 @@
+{
+ "version": "2.1.0",
+ "source": "loop",
+ "timestamp": "2026-12-31T03:31:09+08:00",
+ "status": "BOUNDED",
+ "results_tsv": "autoresearch/loop-261231-0329/results.tsv",
+ "findings": [
+  "CV AUC 0.7305 -> 0.7321, within fold noise",
+  "test AUC difference CI includes 0"
+ ],
+ "config": {
+  "goal": "maximize 5-fold CV AUC",
+  "scope": "model.py",
+  "metric": "AUC",
+  "direction": "higher_is_better",
+  "verify": "python evaluate.py"
+ }
+}

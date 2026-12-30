@@ -1,2 +1,3 @@
 data/raw/** -text
 QC/*.csv -text
+data/processed/*.csv -text

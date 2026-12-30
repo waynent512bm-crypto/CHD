@@ -1,0 +1,12 @@
+# autoresearch 設定
+- Goal: 提高以 15 欄預測 TenYearCHD 的 5-fold CV AUC
+- Scope: model.py(只能改這個檔)
+- Metric: train.csv 上 5-fold 分層 CV 平均 AUC(higher_is_better)
+- Verify: python evaluate.py
+- Guard: bash autoresearch/loop-261231-0329/guard.sh
+- Iterations: 8
+- --no-fork(未要求使用子代理)
+- 基準 commit: 6bef6e6
+- train.csv SHA-256: cd70fa1fc65dbda75c9125da35ef8098d20844bf008a079b752b02a239bdcc97
+- test.csv SHA-256: 1648d07656b084e67af08ee724d8c2bc40c5254e560d859ba284a63ad2d9b0d1 (迴圈期間不讀取)
+- 判定: 高於目前最佳分數才 keep,否則 git revert
