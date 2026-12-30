@@ -2,6 +2,9 @@
 
 用 Framingham Heart Study 子集的 15 個欄位預測 `TenYearCHD`(1=是、0=否)。
 
+- **線上報告:https://waynent512bm-crypto.github.io/CHD/**
+- GitHub:https://github.com/waynent512bm-crypto/CHD
+
 ## 資料來源
 
 - 資料:[GauravPadawe/Framingham-Heart-Study](https://raw.githubusercontent.com/GauravPadawe/Framingham-Heart-Study/43cda49873de043c4f155e7cde17d6be9a196d0a/framingham.csv),4240 列、16 欄
