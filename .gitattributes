@@ -1,3 +1,4 @@
 data/raw/** -text
 QC/*.csv -text
 data/processed/*.csv -text
+*.sh text eol=lf

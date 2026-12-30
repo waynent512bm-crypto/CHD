@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framingham 10 年冠心病風險:分析總結 {{VER}}</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--ink2:#666;--line:#e3e3e3;--s0:#257de0;--s1:#f47230;--mark:#fff3bf}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#383838;--s0:#338ced;--s1:#e76624;--mark:#4a4118}}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Microsoft JhengHei",sans-serif;max-width:960px;margin:0 auto;padding:24px 16px}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 4px}h3{font-size:16px;margin:28px 0 6px}
+.meta,.note{color:var(--ink2);font-size:13px;overflow-wrap:anywhere}
+nav{position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 12px;cursor:pointer}
+button[aria-selected=true]{border-color:var(--s0);color:var(--s0);font-weight:600}
+select{font:inherit;background:var(--bg);color:var(--ink)}
+section[hidden]{display:none}
+svg{width:100%;height:auto}svg text{fill:var(--ink2);font-size:12px}svg .v{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 12px}
+dl{border-left:3px solid var(--line);padding-left:12px;margin:8px 0;font-size:14px}dt{font-weight:600}dd{margin:0 0 6px}
+a.code{color:var(--s0);cursor:pointer;text-decoration:underline;margin-right:4px;font-family:Consolas,monospace;font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right;vertical-align:top}th:first-child,td:first-child,td.l,th.l{text-align:left}
+#tip{position:fixed;display:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;box-shadow:0 2px 8px #0003;white-space:pre;z-index:9}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(900px,92vw);max-height:85vh;padding:12px}
+pre{font:13px/1.5 Consolas,monospace;overflow:auto;max-height:65vh;margin:8px 0}
+pre span{display:block;white-space:pre}pre span.hl{background:var(--mark)}pre i{color:var(--ink2);display:inline-block;width:3.5em;font-style:normal}
+</style>
+</head>
+<body>
+<h1>Framingham 10 年冠心病風險:分析總結 {{VER}}</h1>
+<div class="meta">{{META}}</div>
+<nav role="tablist">
+<button data-s="s1">1 資料檢視</button><button data-s="s2">2 清理前後</button><button data-s="s3">3 autoresearch</button><button data-s="s4">4 Test 結果</button><button data-s="all">全部顯示</button>
+</nav>
+
+<section id="s1">
+<h2>1 資料檢視</h2>
+<p>原始資料 <span id="n"></span> 列、16 欄。結果變項 TenYearCHD(1=是、0=否),其餘 15 欄為預測變項。</p>
+<h3>圖 1 結果變項的分布</h3><svg id="outcome" viewBox="0 0 920 90"></svg><div data-fig="outcome"></div>
+<h3>圖 2 各欄缺值筆數(清理前)</h3><svg id="missing"></svg><div data-fig="missing"></div>
+<h3>圖 3 依 TenYearCHD 分組的分布</h3>
+<label>變項 <select id="var"></select></label><span class="key" style="background:var(--s0)"></span>CHD 否<span class="key" style="background:var(--s1)"></span>CHD 是
+<svg id="dist" viewBox="0 0 920 300"></svg><div data-fig="dist"></div>
+<h3>圖 4 超出檢視門檻的筆數</h3><svg id="flags"></svg><div data-fig="flags"></div>
+</section>
+
+<section id="s2">
+<h2>2 清理前後比較</h2>
+<p id="complete"></p>
+<h3>圖 5 清理前後的缺值筆數</h3><span class="key" style="background:var(--s0)"></span>清理前<span class="key" style="background:var(--s1)"></span>清理後
+<svg id="beforeafter"></svg><div data-fig="beforeafter"></div>
+<h3>圖 6 總膽固醇的高值尾端</h3><label>顯示 <select id="stage"><option value="before">清理前</option><option value="after">清理後</option></select></label>
+<svg id="chol" viewBox="0 0 920 170"></svg><div data-fig="chol"></div>
+<h3>逐格修改</h3><div class="scroll"><table id="changes"></table></div>
+</section>
+
+<section id="s3">
+<h2>3 autoresearch 各輪結果</h2>
+<p>基準為 logistic regression;評分是訓練資料(80%)上的 5-fold CV AUC。只准改 model.py。</p>
+<h3>圖 7 每輪的 CV AUC</h3><label><input type="checkbox" id="folds"> 顯示各折分數(看雜訊大小)</label>
+<svg id="rounds" viewBox="0 0 920 320"></svg>
+<div class="note">● 保留/基準 ○ 放棄;橘線=目前最佳分數。縱軸不是從 0 開始。</div>
+<div data-fig="rounds"></div>
+<div class="scroll"><table id="itable"></table></div>
+</section>
+
+<section id="s4">
+<h2>4 最終模型的 test 結果</h2>
+<p id="testn"></p>
+<h3>圖 8 Test AUC 與 95% CI</h3><svg id="test" viewBox="0 0 920 130"></svg><div data-fig="test"></div>
+<h3>圖 9 最終模型減基準的 AUC 差值</h3><svg id="diff" viewBox="0 0 920 100"></svg><div data-fig="diff"></div>
+<h3>限制</h3>
+<ul>
+<li>描述統計與清理在切分 train/test 之前用全部資料做,test set 並非完全沒看過(清理只改 2 格)。</li>
+<li>8 輪用同一組 CV 折挑選,CV 分數偏樂觀;對外報告以 test 分數為準。</li>
+<li>只評估 AUC,未評估校準度,未選分類門檻。資料來自單一研究族群,未做外部驗證。</li>
+</ul>
+</section>
+
+<div id="tip"></div>
+<dialog id="viewer"><form method="dialog"><button>關閉</button> <b id="vtitle"></b> <span id="vgit"></span></form><pre id="vcode"></pre></dialog>
+
+<script>
+const D={{DATA}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const f4=x=>x.toFixed(4), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(4);
+const T=(x,y,s,a="start",c="")=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${esc(s)}</text>`;
+const R=(x,y,w,h,c,tip)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" rx="3" fill="${c}"${tip?` data-tip="${esc(tip)}"`:""}/>`;
+const L=(x1,y1,x2,y2,c="var(--line)",w=1)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+const C=(x,y,fill,stroke,tip,r=6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"${tip?` data-tip="${esc(tip)}"`:""}/>`;
+function hbar(id,items,series){ // items: [名稱, [值...], 提示]
+  const rh=series>1?30:22,H=items.length*rh+8,max=Math.max(...items.flatMap(i=>i[1]),1);
+  const svg=$(id);svg.setAttribute("viewBox",`0 0 920 ${H}`);
+  svg.innerHTML=items.map((it,k)=>{const y=4+k*rh,h=(rh-6)/series;
+    return T(130,y+rh/2+1,it[0],"end")+it[1].map((v,j)=>{const w=700*v/max;
+      return R(140,y+j*h,w,h-1,`var(--s${j})`,it[2])+T(146+w,y+j*h+h-2,v,"start","v")}).join("")}).join("");
+}
+const y1=D.raw.TenYearCHD,n1=y1.filter(v=>v===1).length,n0=y1.length-n1,pc=(a,b)=>(100*a/b).toFixed(1)+"%";
+$("n").textContent=D.n.toLocaleString();
+
+// <outcome>
+hbar("outcome",[["CHD 否 (0)",[n0],`${n0} 人(${pc(n0,D.n)})`],["CHD 是 (1)",[n1],`${n1} 人(${pc(n1,D.n)})`]],1);
+// </outcome>
+
+// <missing>
+hbar("missing",D.cols.filter(c=>D.missBefore[c]).sort((a,b)=>D.missBefore[b]-D.missBefore[a])
+  .map(c=>[c,[D.missBefore[c]],`${c}: ${D.missBefore[c]} 筆(${pc(D.missBefore[c],D.n)})`]),1);
+// </missing>
+
+// <dist>
+function dist(){
+  const c=$("var").value,g=[[],[]];
+  D.raw[c].forEach((v,i)=>{if(v!==null)g[y1[i]].push(v)});
+  const uniq=[...new Set(g.flat())].sort((a,b)=>a-b);
+  let labels,counts;
+  if(uniq.length<=5){labels=uniq.map(String);counts=g.map(a=>uniq.map(u=>a.filter(v=>v===u).length))}
+  else{
+    const lo=uniq[0],hi=uniq.at(-1),p=10**Math.floor(Math.log10((hi-lo)/20)),step=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=(hi-lo)/20);
+    const s0=Math.floor(lo/step)*step,k=Math.floor((hi-s0)/step)+1;
+    labels=Array.from({length:k},(_,i)=>String(+(s0+i*step).toFixed(2)));
+    counts=g.map(a=>{const h=Array(k).fill(0);a.forEach(v=>h[Math.floor((v-s0)/step)]++);return h});
+  }
+  const p=counts.map((h,j)=>h.map(n=>100*n/g[j].length)),max=Math.max(...p.flat()),slot=850/labels.length,bw=Math.min(40,slot/2-2);
+  let s="";
+  for(let i=0;i<=4;i++){const y=260-240*i/4;s+=L(50,y,900,y)+T(44,y+4,(max*i/4).toFixed(0)+"%","end")}
+  labels.forEach((l,i)=>{const m=50+slot*(i+.5);
+    const tip=`${c} = ${uniq.length<=5?l:l+" 起"}\nCHD 否: ${counts[0][i]} 人(${p[0][i].toFixed(1)}%)\nCHD 是: ${counts[1][i]} 人(${p[1][i].toFixed(1)}%)`;
+    [0,1].forEach(j=>{const h=240*p[j][i]/max;s+=R(j?m+1:m-bw-1,260-h,bw,h,`var(--s${j})`,tip)});
+    s+=T(m,276,l,"middle")});
+  $("dist").innerHTML=s+T(475,296,c+(uniq.length<=5?"(類別)":"(各組下限)"),"middle");
+}
+D.cols.filter(c=>c!=="TenYearCHD").forEach(c=>$("var").add(new Option(c,c)));
+$("var").value="age";$("var").onchange=dist;dist();
+// </dist>
+
+// <flags>
+hbar("flags",Object.keys(D.flags).sort((a,b)=>D.flags[b]-D.flags[a])
+  .map(c=>[c,[D.flags[c]],`${c}: ${D.flags[c]} 筆超出 ${D.limits[c][0]}–${D.limits[c][1]}`]),1);
+// </flags>
+
+// <beforeafter>
+hbar("beforeafter",D.cols.filter(c=>D.missAfter[c]).sort((a,b)=>D.missAfter[b]-D.missAfter[a])
+  .map(c=>[c,[D.missBefore[c],D.missAfter[c]],`${c}\n清理前 ${D.missBefore[c]}\n清理後 ${D.missAfter[c]}`]),2);
+$("complete").textContent=`完整列(16 欄都有值):清理前 ${D.complete[0].toLocaleString()} 列 → 清理後 ${D.complete[1].toLocaleString()} 列;總列數維持 ${D.n.toLocaleString()} 列。`;
+// </beforeafter>
+
+// <chol>
+function chol(){
+  const after=$("stage").value==="after",vals=(after?D.cholAfter:D.raw.totChol.filter(v=>v!==null)).filter(v=>v>=380).sort((a,b)=>a-b);
+  const X=v=>40+840*(v-380)/340,seen={};
+  let s=L(40,130,880,130);
+  for(let v=400;v<=700;v+=50)s+=T(X(v),150,v,"middle")+L(X(v),130,X(v),135);
+  vals.forEach(v=>{const k=Math.round(v/4);seen[k]=(seen[k]||0)+1;s+=C(X(v),135-12*seen[k],v>=600?"var(--s1)":"var(--s0)","var(--bg)",`totChol ${v} mg/dL`)});
+  $("chol").innerHTML=s+T(460,167,`totChol ≥ 380 的值(${after?"清理後":"清理前"}:${vals.length} 筆,最大 ${vals.at(-1)})`,"middle");
+}
+$("stage").onchange=chol;chol();
+$("changes").innerHTML="<tr>"+Object.keys(D.changes[0]).map(k=>`<th class="l">${esc(k)}</th>`).join("")+"</tr>"+D.changes.map(r=>"<tr>"+Object.values(r).map(v=>`<td class="l">${esc(v)}</td>`).join("")+"</tr>").join("");
+// </chol>
+
+// <rounds>
+function rounds(){
+  const all=$("folds").checked,[lo,hi,st]=all?[.67,.80,.02]:[.715,.735,.005],Y=v=>280-260*(v-lo)/(hi-lo),X=i=>110+i*95;
+  let s="",best=D.iters[0].auc,path=`M${X(0)} ${Y(best)}`;
+  for(let v=all?.68:.715;v<=hi+1e-9;v+=st)s+=L(60,Y(v),900,Y(v))+T(54,Y(v)+4,v.toFixed(3),"end");
+  D.iters.slice(1).forEach(r=>{path+=`H${X(r.i)}`;if(r.status==="keep"){best=r.auc;path+=`V${Y(best)}`}});
+  s+=`<path d="${path}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  D.iters.forEach(r=>{
+    const tip=`第 ${r.i} 輪:${r.desc}\nCV AUC ${f4(r.auc)}(${r.i?sg(r.delta):"基準"})\n各折 ${r.folds.join(" ")}\n${{keep:"保留",discard:"放棄",baseline:"基準"}[r.status]}`;
+    if(all)r.folds.forEach(v=>s+=C(X(r.i),Y(v),"var(--ink2)","none",tip,3));
+    s+=C(X(r.i),Y(r.auc),r.status==="discard"?"var(--bg)":"var(--s0)","var(--s0)",tip,7)+T(X(r.i),300,r.i?"第"+r.i+"輪":"基準","middle")+T(X(r.i),316,f4(r.auc),"middle","v");
+  });
+  $("rounds").innerHTML=s;
+}
+$("folds").onchange=rounds;rounds();
+$("itable").innerHTML='<tr><th>輪</th><th class="l">改了什麼</th><th>CV AUC</th><th>差值</th><th>決定</th></tr>'+D.iters.map(r=>`<tr><td>${r.i}</td><td class="l">${esc(r.desc)}</td><td>${f4(r.auc)}</td><td>${r.i?sg(r.delta):"—"}</td><td>${{keep:"保留",discard:"放棄",baseline:"基準"}[r.status]}</td></tr>`).join("");
+// </rounds>
+
+// <test>
+function ci(id,list,lo,hi,step,zero){
+  const X=v=>200+620*(v-lo)/(hi-lo),H=list.length*36+20;
+  let s="";
+  for(let v=lo;v<=hi+1e-9;v+=step)s+=L(X(v),10,X(v),H)+T(X(v),H+18,v.toFixed(2),"middle");
+  if(zero)s+=L(X(0),6,X(0),H,"var(--ink)",2);
+  list.forEach(([name,[m,a,b],color,fmt],k)=>{const y=28+k*36,tip=`${name}\n${fmt(m)}\n95% CI ${fmt(a)} 到 ${fmt(b)}`;
+    s+=T(190,y+4,name,"end")+L(X(a),y,X(b),y,color,3)+C(X(m),y,color,"var(--bg)",tip,8)+T(X(m),y-11,`${fmt(m)} (${fmt(a)} ~ ${fmt(b)})`,"middle","v")});
+  $(id).innerHTML=s;
+}
+$("testn").textContent=`Test set:分層切出的 ${D.nTest} 人(CHD=1 ${D.nTestChd} 人),模型選定後只評估一次;CI 為 bootstrap 2,000 次。`;
+ci("test",[["基準 logistic",D.auc.baseline,"var(--s0)",f4],["最終模型",D.auc.final,"var(--s1)",f4]],.64,.78,.02);
+// </test>
+
+// <diff>
+ci("diff",[["最終 − 基準",D.diff,"var(--s1)",sg]],-.02,.02,.01,true);
+// </diff>
+
+const WHY={
+outcome:["每條長度是人數。",`CHD=1 只有 ${n1} 人(${pc(n1,D.n)}),類別不平衡,所以用 AUC 而不是準確率評估。`],
+missing:["只列有缺值的欄位,長度是缺值筆數。",`glucose 缺最多(${D.missBefore.glucose} 筆)。缺值以字串 NA 表示。`],
+dist:["用下拉選單換變項。縱軸是各組內的百分比,所以兩組人數不同也能比形狀;滑鼠移到長條看人數。","例如 age:CHD 組的分布明顯偏向高齡。這是單變項的描述,不代表因果。"],
+flags:["長度是超出本專案自訂「檢視門檻」的筆數;門檻不是欄位定義檔給的。","glucose 被標記最多。被標記代表需要查證,不代表錯誤。"],
+beforeafter:["每欄兩條:上為清理前、下為清理後。",`只有 totChol 增加 ${D.missAfter.totChol-D.missBefore.totChol} 筆缺值,其他不變;未插補、未刪列。`],
+chol:["每一點是一筆 totChol ≥ 380 的值。切換清理前後看哪些點消失。","600 與 696(橘色)和其餘值之間有斷層,改為缺值。這是判斷,不是確定的錯誤。"],
+rounds:["橫軸是輪次;點高於橘線就保留並把橘線抬高,否則還原。勾選框顯示各折分數。",`CV AUC ${f4(D.iters[0].auc)} → ${f4(Math.max(...D.iters.filter(r=>r.status!=="discard").map(r=>r.auc)))},只保留第 1、8 輪。進步遠小於各折之間的變動。`],
+test:["圓點是 AUC,橫線是 95% CI。縱向比較兩列。",`最終模型 test AUC ${f4(D.auc.final[0])}(95% CI ${f4(D.auc.final[1])}–${f4(D.auc.final[2])})。`],
+diff:["黑線是 0(沒有差別)。CI 跨過黑線代表分不出高下。",`差值 ${sg(D.diff[0])},CI ${sg(D.diff[1])} 到 ${sg(D.diff[2])} 跨 0:沒有證據顯示最終模型比基準好。`]};
+const url=r=>`${D.repo}/blob/${D.sha}/${r.file.split("/").map(encodeURIComponent).join("/")}#L${r.a}-L${r.b}`;
+document.querySelectorAll("[data-fig]").forEach(el=>{
+  const k=el.dataset.fig;
+  el.innerHTML="<dl><dt>程式</dt><dd>"+D.figs[k].map((r,i)=>`<a class="code" tabindex="0" data-f="${k}" data-i="${i}">${esc(r.file)}:${r.a}–${r.b}</a>`+(D.repo?`<a href="${url(r)}" target="_blank" rel="noopener">GitHub↗</a>`:"")).join("<br>")+
+   `</dd><dt>怎麼看</dt><dd>${esc(WHY[k][0])}</dd><dt>結論</dt><dd>${esc(WHY[k][1])}</dd></dl>`;
+});
+function view(a){
+  const r=D.figs[a.dataset.f][a.dataset.i];
+  $("vtitle").textContent=`${r.file} 第 ${r.a}–${r.b} 行`;
+  $("vgit").innerHTML=D.repo?`<a href="${url(r)}" target="_blank" rel="noopener">在 GitHub 開啟↗</a>`:"";
+  $("vcode").innerHTML=D.src[r.file].map((l,i)=>`<span${i+1>=r.a&&i+1<=r.b?' class="hl"':""}><i>${i+1}</i>${esc(l)}</span>`).join("");
+  $("viewer").showModal();
+  const first=$("vcode").querySelector(".hl");$("vcode").scrollTop=first.offsetTop-$("vcode").firstChild.offsetTop-20;
+}
+document.addEventListener("click",e=>{const a=e.target.closest("a.code");if(a)view(a)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("a.code"))view(e.target)});
+function tab(s){
+  document.querySelectorAll("section").forEach(x=>x.hidden=s!=="all"&&x.id!==s);
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.s===s));
+  scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.s));
+tab("s1");
+document.addEventListener("pointermove",e=>{
+  const t=$("tip"),d=e.target.dataset&&e.target.dataset.tip;
+  if(!d){t.style.display="none";return}
+  t.textContent=d;t.style.display="block";
+  t.style.left=Math.min(e.clientX+12,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min(e.clientY+12,innerHeight-t.offsetHeight-8)+"px";
+});
+</script>
+</body>
+</html>
