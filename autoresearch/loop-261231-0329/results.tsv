@@ -1,0 +1,11 @@
+# metric_direction: higher_is_better
+iteration	timestamp	commit	metric	delta	guard	folds	status	description
+0	03:29:12	6bef6e6	0.730500	+0.000000	pass	folds 0.6785 0.7249 0.7848 0.7338 0.7305 sd 0.0377	baseline	logistic regression(L2, C=1)
+1	03:29:21	97bff01	0.731129	+0.000629	pass	folds 0.6812 0.7206 0.7911 0.7318 0.7310 sd 0.0394	keep	加強 L2 正則化:C 1 -> 0.01
+2	03:29:31	5492354	0.729104	-0.002025	pass	folds 0.6777 0.7202 0.7874 0.7334 0.7268 sd 0.0392	discard	血壓、膽固醇、BMI、血糖取自然對數
+3	03:29:39	e8fe0a9	0.726370	-0.004759	pass	folds 0.6826 0.7213 0.7891 0.7236 0.7152 sd 0.0387	discard	加入兩兩交互作用項,C=0.001
+4	03:29:48	0937663	0.726933	-0.004196	pass	folds 0.6801 0.7082 0.7883 0.7230 0.7350 sd 0.0400	discard	連續欄位改用三次樣條(4 節點)
+5	03:30:00	c24fc65	0.717454	-0.013675	pass	folds 0.6791 0.6998 0.7824 0.7034 0.7226 sd 0.0395	discard	改用 HistGradientBoosting(深度 2、學習率 0.02、200 棵)
+6	03:30:09	ce6bcec	0.730716	-0.000413	pass	folds 0.6761 0.7189 0.7847 0.7351 0.7388 sd 0.0391	discard	改用 L1 正則化,C=0.05
+7	03:30:19	35b3182	0.730181	-0.000948	pass	folds 0.6822 0.7186 0.7920 0.7277 0.7304 sd 0.0396	discard	logistic 與梯度提升樹軟投票(權重 3:1)
+8	03:30:28	79bbf54	0.732105	+0.000976	pass	folds 0.6861 0.7250 0.7875 0.7360 0.7260 sd 0.0364	keep	加脈壓、年齡×支數、年齡×性別與缺失指標

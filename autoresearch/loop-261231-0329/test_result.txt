@@ -1,0 +1,4 @@
+test n=848 CHD=1 129
+baseline AUC 0.7106 95% CI 0.6593-0.7560
+final AUC 0.7124 95% CI 0.6616-0.7580
+final-baseline +0.0018 95% CI -0.0112 to +0.0172
