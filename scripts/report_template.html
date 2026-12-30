@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framingham 描述性統計報告 {{VER}}</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--ink2:#666;--line:#e3e3e3;--s0:#257de0;--s1:#f47230}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#383838;--s0:#338ced;--s1:#e76624}}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Microsoft JhengHei",sans-serif;max-width:960px;margin:0 auto;padding:24px 16px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 8px}
+.meta,.note{color:var(--ink2);font-size:13px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+#summary th{cursor:pointer;user-select:none}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:8px 0}
+select{font:inherit;background:var(--bg);color:var(--ink)}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px}
+svg{width:100%;height:auto}svg text{fill:var(--ink2);font-size:11px}
+#tip{position:fixed;display:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;box-shadow:0 2px 8px #0003;white-space:pre}
+</style>
+</head>
+<body>
+<h1>Framingham 描述性統計報告 {{VER}}</h1>
+<div class="meta">
+產生時間:{{NOW}}<br>
+資料:data/raw/framingham.csv(原始資料,未清理、未插補),{{N}} 列、{{NCOL}} 欄;資料 commit {{COMMIT}}<br>
+SHA-256:{{SHA}}<br>
+結果變項:TenYearCHD 1=是 {{N1}} 人({{P1}})、0=否 {{N0}} 人({{P0}})
+</div>
+
+<h2>1. 遺漏值</h2>
+<p>原始檔以字串 <code>NA</code> 表示遺漏,共 {{NA}} 格;空白 {{BLANK}} 格。至少缺一欄的有 {{ANY}} 列({{PANY}});完全重複列 {{DUP}} 列。
+類別欄只出現定義內的代碼,未發現 9、99、-1 之類被當作遺漏代碼的值(連續欄裡的 99 等是正常量測值)。</p>
+{{MISS}}
+
+<h2>2. 不合理值</h2>
+<p class="note">欄位定義檔沒有給合理範圍。以下門檻是本報告自訂的「檢視門檻」:被標記代表需要查證,<b>不代表資料錯誤</b>,許多可能是真實的極端值。本報告未刪改任何值。</p>
+{{RANGE}}
+
+<h2>3. 欄位之間的矛盾</h2>
+<p class="note">「矛盾」=兩欄邏輯上不能同時成立;「需查證」=看似不一致,但有合理解釋的可能。任一相關欄位缺失的列不列入。</p>
+{{CHECK}}
+
+<h2>4. 各欄摘要統計</h2>
+<div class="bar"><label>對象 <select id="grp"><option value="all">全部</option><option value="0">TenYearCHD = 0</option><option value="1">TenYearCHD = 1</option></select></label><span class="note">點欄位標題可排序。類別欄的平均數只對 0/1 欄有意義(=「是」的比例)。</span></div>
+<div class="scroll"><table id="summary"></table></div>
+
+<h2>5. 依 TenYearCHD 分組的分布</h2>
+<div class="bar">
+<label>變項 <select id="var"></select></label>
+<label>縱軸 <select id="unit"><option value="pct">組內百分比</option><option value="n">人數</option></select></label>
+<label><input type="checkbox" id="excl"> 排除超出檢視門檻的值</label>
+</div>
+<div><span class="key" style="background:var(--s0)"></span>CHD 否(0) &nbsp; <span class="key" style="background:var(--s1)"></span>CHD 是(1)</div>
+<svg id="chart" viewBox="0 0 920 340" role="img" aria-label="依 TenYearCHD 分組的分布圖"></svg>
+<p class="note" id="info"></p>
+<details><summary>以表格檢視圖中數字</summary><div class="scroll"><table id="ctable"></table></div></details>
+<div id="tip"></div>
+
+<script>
+const D={{DATA}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmt=x=>x==null?"—":(Math.round(x*100)/100).toLocaleString("en-US");
+const q=(a,p)=>{if(!a.length)return null;const h=(a.length-1)*p,l=Math.floor(h);return a[l]+(h-l)*((a[l+1]??a[l])-a[l])};
+const HEAD=["欄名","有效 n","缺失","平均","標準差","最小","Q1","中位數","Q3","最大"];
+let sortKey=null,sortDir=1;
+
+function summary(){
+  const g=$("grp").value;
+  const rows=D.cols.map(c=>{
+    const all=D.v[c.id].filter((_,i)=>g==="all"||D.y[i]==g);
+    const a=all.filter(x=>x!==null).sort((x,y)=>x-y),n=a.length;
+    const m=a.reduce((s,x)=>s+x,0)/n;
+    const sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(n-1));
+    return [c.id,n,all.length-n,m,sd,a[0],q(a,.25),q(a,.5),q(a,.75),a[n-1]];
+  });
+  if(sortKey!==null)rows.sort((a,b)=>sortDir*(sortKey?a[sortKey]-b[sortKey]:a[0].localeCompare(b[0])));
+  $("summary").innerHTML="<thead><tr>"+HEAD.map((h,i)=>`<th data-i="${i}">${h}${sortKey===i?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")+"</tr></thead><tbody>"+
+    rows.map(r=>"<tr>"+r.map((x,i)=>`<td>${i?fmt(x):x}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+$("summary").addEventListener("click",e=>{
+  const th=e.target.closest("th");if(!th)return;
+  const i=+th.dataset.i;sortDir=sortKey===i?-sortDir:1;sortKey=i;summary();
+});
+
+function niceStep(x){const p=10**Math.floor(Math.log10(x));return [1,2,2.5,5,10].map(k=>k*p).find(s=>s>=x)}
+
+function chart(){
+  const c=D.cols[$("var").value],unit=$("unit").value,excl=$("excl").checked&&!!c.lim;
+  let dropped=0,missing=[0,0];
+  const vals=[[],[]];
+  D.v[c.id].forEach((x,i)=>{
+    const g=D.y[i];
+    if(x===null)missing[g]++;
+    else if(excl&&(x<c.lim[0]||x>c.lim[1]))dropped++;
+    else vals[g].push(x);
+  });
+  let labels,counts;
+  if(c.kind==="cat"){
+    const keys=Object.keys(c.labels);
+    labels=keys.map(k=>c.labels[k]);
+    counts=vals.map(a=>keys.map(k=>a.filter(x=>x==k).length));
+  }else{
+    const all=vals[0].concat(vals[1]),lo=Math.min(...all),hi=Math.max(...all);
+    const step=niceStep((hi-lo)/20),start=Math.floor(lo/step)*step,k=Math.floor((hi-start)/step)+1;
+    labels=Array.from({length:k},(_,i)=>`${fmt(start+i*step)}–<${fmt(start+(i+1)*step)}`);
+    counts=vals.map(a=>{const h=Array(k).fill(0);a.forEach(x=>h[Math.floor((x-start)/step)]++);return h});
+  }
+  const show=counts.map((h,g)=>h.map(n=>unit==="pct"?100*n/vals[g].length:n));
+  const top=Math.max(...show.flat()),ys=niceStep(top/4),max=Math.ceil(top/ys)*ys;
+  const L=50,T=20,W=860,H=260,slot=W/labels.length,bw=Math.min(40,(slot-6)/2);
+  let s="";
+  for(let t=0;t<=max+1e-9;t+=ys){const py=T+H-H*t/max;s+=`<line x1="${L}" x2="${L+W}" y1="${py}" y2="${py}" stroke="var(--line)"/><text x="${L-6}" y="${py+4}" text-anchor="end">${fmt(t)}${unit==="pct"?"%":""}</text>`}
+  labels.forEach((lab,i)=>{
+    const x=L+slot*i,mid=x+slot/2;
+    [0,1].forEach(g=>{
+      const h=H*show[g][i]/max,bx=g?mid+1:mid-bw-1,r=Math.min(4,h,bw/2),b=T+H;
+      if(h>0)s+=`<path fill="var(--s${g})" d="M${bx} ${b}V${b-h+r}Q${bx} ${b-h} ${bx+r} ${b-h}H${bx+bw-r}Q${bx+bw} ${b-h} ${bx+bw} ${b-h+r}V${b}Z"/>`;
+    });
+    const tip=`${c.zh}: ${lab}\nCHD 否: ${counts[0][i]} 人(${fmt(100*counts[0][i]/vals[0].length)}%)\nCHD 是: ${counts[1][i]} 人(${fmt(100*counts[1][i]/vals[1].length)}%)`;
+    s+=`<rect class="hit" x="${x}" y="${T}" width="${slot}" height="${H}" fill="transparent" data-tip="${esc(tip)}"/>`;
+    const short=c.kind==="cat"?lab:lab.split("–")[0];
+    s+=`<text x="${mid}" y="${T+H+16}" text-anchor="middle">${esc(short)}</text>`;
+  });
+  s+=`<text x="${L+W/2}" y="${T+H+38}" text-anchor="middle">${esc(c.zh)}${c.kind==="num"?"(刻度為各組下限)":""}</text>`;
+  $("chart").innerHTML=s;
+  $("info").textContent=`納入:CHD 否 ${vals[0].length} 人、是 ${vals[1].length} 人;缺失:否 ${missing[0]}、是 ${missing[1]};`+
+    (c.lim?(excl?`已排除超出門檻 ${dropped} 筆(門檻 ${c.lim[0]}–${c.lim[1]})`:`未排除極端值(門檻 ${c.lim[0]}–${c.lim[1]})`):"類別欄不套用門檻");
+  $("ctable").innerHTML="<thead><tr><th>組別</th><th>CHD 否</th><th>CHD 是</th><th>該組 CHD 比例</th></tr></thead><tbody>"+
+    labels.map((l,i)=>{const t=counts[0][i]+counts[1][i];return `<tr><td>${esc(l)}</td><td>${counts[0][i]}</td><td>${counts[1][i]}</td><td>${t?fmt(100*counts[1][i]/t)+"%":"—"}</td></tr>`}).join("")+"</tbody>";
+  $("excl").disabled=!c.lim;
+}
+$("chart").addEventListener("pointermove",e=>{
+  const t=$("tip"),d=e.target.dataset.tip;
+  if(!d){t.style.display="none";return}
+  t.textContent=d;t.style.display="block";
+  t.style.left=Math.min(e.clientX+12,innerWidth-t.offsetWidth-8)+"px";t.style.top=e.clientY+12+"px";
+});
+$("chart").addEventListener("pointerleave",()=>$("tip").style.display="none");
+
+D.cols.forEach((c,i)=>$("var").add(new Option(`${c.id} ${c.zh}`,i)));
+$("var").value=1;
+$("grp").onchange=summary;
+["var","unit","excl"].forEach(id=>$(id).onchange=chart);
+summary();chart();
+</script>
+</body>
+</html>
